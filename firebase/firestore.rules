@@ -1,0 +1,247 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidEmailList(list) {
+      return list is list && list.size() <= 20 && (list.size() == 0 || list[0] is string);
+    }
+
+    function isAuthorizedViewer(data) {
+      return isSignedIn() && (
+        data.userId == request.auth.uid ||
+        (request.auth.token.email_verified == true &&
+         request.auth.token.email is string &&
+         request.auth.token.email.lower() in data.sharedWithEmails)
+      );
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 40)) &&
+        (!('recoveryEmail' in data) || (data.recoveryEmail is string && data.recoveryEmail.size() <= 120)) &&
+        (!('safetyNote' in data) || (data.safetyNote is string && data.safetyNote.size() <= 500)) &&
+        (!('pinHash' in data) || (data.pinHash is string && data.pinHash.size() <= 200)) &&
+        data.pinEnabled is bool &&
+        data.biometricEnabled is bool &&
+        data.trackingIntervalSec is int && data.trackingIntervalSec >= 10 && data.trackingIntervalSec <= 300 &&
+        data.protectionActive is bool &&
+        data.antiTheftArmed is bool &&
+        (!('voiceTriggerEnabled' in data) || data.voiceTriggerEnabled is bool) &&
+        (!('voiceTriggerPhrase' in data) || (data.voiceTriggerPhrase is string && data.voiceTriggerPhrase.size() <= 60)) &&
+        (!('immediateSosOnFailedAuth' in data) || data.immediateSosOnFailedAuth is bool);
+    }
+
+    function isValidTrustedContact(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        (!('relationship' in data) || (data.relationship is string && data.relationship.size() <= 60)) &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 40)) &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+        data.priority is int && data.priority >= 1 && data.priority <= 5 &&
+        data.liveLocationEnabled is bool &&
+        data.mediaAlertsEnabled is bool;
+    }
+
+    function isValidSecurityAgency(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.agencyType in ['POLICE', 'PRIVATE_SECURITY', 'AMBULANCE', 'FIRE', 'CAMPUS'] &&
+        data.phone is string && data.phone.size() >= 1 && data.phone.size() <= 40 &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+        (!('dispatchNote' in data) || (data.dispatchNote is string && data.dispatchNote.size() <= 250)) &&
+        data.alertEnabled is bool;
+    }
+
+    function isValidSession(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 80 &&
+        (!('ownerEmail' in data) || (data.ownerEmail is string && data.ownerEmail.size() <= 120)) &&
+        data.mode in ['PROTECTION', 'DISCREET_SOS', 'ANTI_THEFT'] &&
+        data.status in ['ACTIVE', 'THEFT_SUSPECTED', 'ENDED'] &&
+        data.latestLat is number && data.latestLat >= -90 && data.latestLat <= 90 &&
+        data.latestLng is number && data.latestLng >= -180 && data.latestLng <= 180 &&
+        data.latestAccuracy is number && data.latestAccuracy >= 0 && data.latestAccuracy <= 100000 &&
+        data.latestSpeed is number && data.latestSpeed >= 0 && data.latestSpeed <= 1000 &&
+        data.batteryPercent is int && data.batteryPercent >= 0 && data.batteryPercent <= 100 &&
+        data.checkpointCount is int && data.checkpointCount >= 0 && data.checkpointCount <= 10000 &&
+        data.failedAuthAttempts is int && data.failedAuthAttempts >= 0 && data.failedAuthAttempts <= 100 &&
+        data.recordingActive is bool &&
+        data.audioRecordingActive is bool &&
+        data.cameraFacing in ['NONE', 'FRONT', 'BACK', 'DUAL'] &&
+        isValidEmailList(data.sharedWithEmails) &&
+        (!('summaryNote' in data) || (data.summaryNote is string && data.summaryNote.size() <= 500)) &&
+        (!('recoveryEmail' in data) || (data.recoveryEmail is string && data.recoveryEmail.size() <= 120));
+    }
+
+    function isValidSessionEvent(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        isValidEmailList(data.sharedWithEmails) &&
+        data.eventType in ['LOCATION', 'CHECKPOINT', 'AUTH_FAILURE', 'SOS_START', 'SOS_STOP', 'AUDIO_CLIP', 'VIDEO_CLIP', 'PHOTO_CLIP', 'THEFT_ALERT', 'CAMERA_SWITCH'] &&
+        data.lat is number && data.lat >= -90 && data.lat <= 90 &&
+        data.lng is number && data.lng >= -180 && data.lng <= 180 &&
+        data.accuracy is number && data.accuracy >= 0 && data.accuracy <= 100000 &&
+        data.batteryPercent is int && data.batteryPercent >= 0 && data.batteryPercent <= 100 &&
+        (!('note' in data) || (data.note is string && data.note.size() <= 500)) &&
+        (!('mediaFileName' in data) || (data.mediaFileName is string && data.mediaFileName.size() <= 200)) &&
+        data.cameraFacing in ['NONE', 'FRONT', 'BACK', 'DUAL'] &&
+        data.durationSec is int && data.durationSec >= 0 && data.durationSec <= 86400;
+    }
+
+    // --- /users/{userId} (strictly owner-isolated PII) ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll(['userId', 'displayName', 'pinEnabled', 'biometricEnabled', 'trackingIntervalSec', 'protectionActive', 'antiTheftArmed', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'email', 'phone', 'recoveryEmail', 'safetyNote', 'pinHash', 'pinEnabled', 'biometricEnabled', 'trackingIntervalSec', 'protectionActive', 'antiTheftArmed', 'voiceTriggerEnabled', 'voiceTriggerPhrase', 'immediateSosOnFailedAuth', 'createdAt', 'updatedAt']) &&
+        isValidTimestamp(incoming().createdAt) &&
+        isValidTimestamp(incoming().updatedAt) &&
+        isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        isValidTimestamp(incoming().updatedAt) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'phone', 'recoveryEmail', 'safetyNote', 'pinHash', 'pinEnabled', 'biometricEnabled', 'trackingIntervalSec', 'protectionActive', 'antiTheftArmed', 'voiceTriggerEnabled', 'voiceTriggerPhrase', 'immediateSosOnFailedAuth', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // --- /users/{userId}/contacts/{contactId} ---
+      match /contacts/{contactId} {
+        allow get: if isValidId(userId) && isValidId(contactId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(contactId) &&
+          incoming().userId == request.auth.uid &&
+          incoming().keys().hasAll(['userId', 'name', 'priority', 'liveLocationEnabled', 'mediaAlertsEnabled', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'name', 'relationship', 'phone', 'email', 'priority', 'liveLocationEnabled', 'mediaAlertsEnabled', 'createdAt', 'updatedAt']) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt) &&
+          isValidTrustedContact(incoming());
+
+        allow update: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(contactId) &&
+          isValidTrustedContact(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'relationship', 'phone', 'email', 'priority', 'liveLocationEnabled', 'mediaAlertsEnabled', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(contactId);
+      }
+
+      // --- /users/{userId}/agencies/{agencyId} ---
+      match /agencies/{agencyId} {
+        allow get: if isValidId(userId) && isValidId(agencyId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(agencyId) &&
+          incoming().userId == request.auth.uid &&
+          incoming().keys().hasAll(['userId', 'name', 'agencyType', 'phone', 'alertEnabled', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'name', 'agencyType', 'phone', 'email', 'dispatchNote', 'alertEnabled', 'createdAt', 'updatedAt']) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt) &&
+          isValidSecurityAgency(incoming());
+
+        allow update: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(agencyId) &&
+          isValidSecurityAgency(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'agencyType', 'phone', 'email', 'dispatchNote', 'alertEnabled', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(agencyId);
+      }
+    }
+
+    // --- /sessions/{sessionId} ---
+    match /sessions/{sessionId} {
+      allow get: if isValidId(sessionId) && isAuthorizedViewer(existing());
+      allow list: if isAuthorizedViewer(existing());
+
+      allow create: if isSignedIn() &&
+        isValidId(sessionId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll(['userId', 'ownerName', 'mode', 'status', 'latestLat', 'latestLng', 'latestAccuracy', 'latestSpeed', 'batteryPercent', 'checkpointCount', 'failedAuthAttempts', 'recordingActive', 'audioRecordingActive', 'cameraFacing', 'sharedWithEmails', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'ownerName', 'ownerEmail', 'mode', 'status', 'latestLat', 'latestLng', 'latestAccuracy', 'latestSpeed', 'batteryPercent', 'checkpointCount', 'failedAuthAttempts', 'recordingActive', 'audioRecordingActive', 'cameraFacing', 'sharedWithEmails', 'summaryNote', 'recoveryEmail', 'createdAt', 'updatedAt']) &&
+        isValidTimestamp(incoming().createdAt) &&
+        isValidTimestamp(incoming().updatedAt) &&
+        isValidSession(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidId(sessionId) &&
+        isValidSession(incoming()) &&
+        existing().userId == request.auth.uid &&
+        existing().status != 'ENDED' &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        isValidTimestamp(incoming().updatedAt) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['mode', 'status', 'latestLat', 'latestLng', 'latestAccuracy', 'latestSpeed', 'batteryPercent', 'checkpointCount', 'failedAuthAttempts', 'recordingActive', 'audioRecordingActive', 'cameraFacing', 'sharedWithEmails', 'summaryNote', 'recoveryEmail', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(sessionId) && existing().userId == request.auth.uid;
+
+      // --- /sessions/{sessionId}/events/{eventId} ---
+      match /events/{eventId} {
+        allow get: if isValidId(sessionId) && isValidId(eventId) && isAuthorizedViewer(existing());
+        allow list: if isAuthorizedViewer(existing());
+
+        allow create: if isSignedIn() &&
+          isValidId(sessionId) &&
+          isValidId(eventId) &&
+          incoming().userId == request.auth.uid &&
+          incoming().keys().hasAll(['userId', 'sharedWithEmails', 'eventType', 'lat', 'lng', 'accuracy', 'batteryPercent', 'cameraFacing', 'durationSec', 'createdAt']) &&
+          incoming().keys().hasOnly(['userId', 'sharedWithEmails', 'eventType', 'lat', 'lng', 'accuracy', 'batteryPercent', 'note', 'mediaFileName', 'cameraFacing', 'durationSec', 'createdAt']) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidSessionEvent(incoming()) &&
+          exists(/databases/$(database)/documents/sessions/$(sessionId)) &&
+          get(/databases/$(database)/documents/sessions/$(sessionId)).data.userId == request.auth.uid;
+
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(sessionId) && isValidId(eventId) && existing().userId == request.auth.uid;
+      }
+    }
+  }
+}

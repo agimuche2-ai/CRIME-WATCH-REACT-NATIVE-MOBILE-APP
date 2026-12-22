@@ -1,0 +1,134 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Private safety profile, recovery contact, PIN hash, and protection preferences for a Crime Watch user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "displayName": { "type": "string", "description": "User full display name." },
+        "email": { "type": "string", "description": "Google account email." },
+        "phone": { "type": "string", "description": "User phone number." },
+        "recoveryEmail": { "type": "string", "description": "Recovery email for theft alerts." },
+        "safetyNote": { "type": "string", "description": "Optional emergency medical or safety note." },
+        "pinHash": { "type": "string", "description": "Salted SHA-256 hash of the in-app Anti-Theft/SOS PIN." },
+        "pinEnabled": { "type": "boolean", "description": "Whether PIN protection is enabled." },
+        "biometricEnabled": { "type": "boolean", "description": "Whether BiometricPrompt verification is enabled." },
+        "trackingIntervalSec": { "type": "integer", "description": "Location publish interval in seconds." },
+        "protectionActive": { "type": "boolean", "description": "Whether active location protection is currently enabled." },
+        "antiTheftArmed": { "type": "boolean", "description": "Whether anti-theft guard is currently armed." },
+        "voiceTriggerEnabled": { "type": "boolean", "description": "Whether hands-free voice SOS trigger is enabled." },
+        "voiceTriggerPhrase": { "type": "string", "description": "Custom voice trigger phrase." },
+        "immediateSosOnFailedAuth": { "type": "boolean", "description": "Trigger Discreet SOS immediately on first failed biometric/PIN attempt." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when created." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp when last updated." }
+      },
+      "required": ["userId", "displayName", "pinEnabled", "biometricEnabled", "trackingIntervalSec", "protectionActive", "antiTheftArmed", "createdAt", "updatedAt"]
+    },
+    "TrustedContact": {
+      "title": "Trusted Contact",
+      "description": "Trusted loved one selected to receive live location tracking and emergency alerts.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "name": { "type": "string", "description": "Contact display name." },
+        "relationship": { "type": "string", "description": "Relationship label." },
+        "phone": { "type": "string", "description": "Phone number for call/SMS intents." },
+        "email": { "type": "string", "description": "Lowercased Google email used for shared monitoring access." },
+        "priority": { "type": "integer", "description": "Alert priority 1 (highest) to 5." },
+        "liveLocationEnabled": { "type": "boolean", "description": "Include contact in live location sharing." },
+        "mediaAlertsEnabled": { "type": "boolean", "description": "Include contact in SOS evidence alerts." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when created." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp when last updated." }
+      },
+      "required": ["userId", "name", "priority", "liveLocationEnabled", "mediaAlertsEnabled", "createdAt", "updatedAt"]
+    },
+    "SecurityAgency": {
+      "title": "Security Agency",
+      "description": "Emergency security agency entry with dial/SMS/email dispatch details.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "name": { "type": "string", "description": "Agency name." },
+        "agencyType": { "type": "string", "enum": ["POLICE", "PRIVATE_SECURITY", "AMBULANCE", "FIRE", "CAMPUS"] },
+        "phone": { "type": "string", "description": "Emergency phone number." },
+        "email": { "type": "string", "description": "Optional dispatch email." },
+        "dispatchNote": { "type": "string", "description": "Optional unit or station note." },
+        "alertEnabled": { "type": "boolean", "description": "Include agency in active alerts." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when created." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp when last updated." }
+      },
+      "required": ["userId", "name", "agencyType", "phone", "alertEnabled", "createdAt", "updatedAt"]
+    },
+    "SafetySession": {
+      "title": "Safety Session",
+      "description": "Active or historical live protection, Discreet SOS, or Anti-Theft Guard session.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "ownerName": { "type": "string", "description": "Owner display name." },
+        "ownerEmail": { "type": "string", "description": "Owner email." },
+        "mode": { "type": "string", "enum": ["PROTECTION", "DISCREET_SOS", "ANTI_THEFT"] },
+        "status": { "type": "string", "enum": ["ACTIVE", "THEFT_SUSPECTED", "ENDED"] },
+        "latestLat": { "type": "number" },
+        "latestLng": { "type": "number" },
+        "latestAccuracy": { "type": "number" },
+        "latestSpeed": { "type": "number" },
+        "batteryPercent": { "type": "integer" },
+        "checkpointCount": { "type": "integer" },
+        "failedAuthAttempts": { "type": "integer" },
+        "recordingActive": { "type": "boolean" },
+        "audioRecordingActive": { "type": "boolean" },
+        "cameraFacing": { "type": "string", "enum": ["NONE", "FRONT", "BACK", "DUAL"] },
+        "sharedWithEmails": { "type": "array", "description": "Bounded list of up to 20 authorized lowercased emails." },
+        "summaryNote": { "type": "string" },
+        "recoveryEmail": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when created." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp when last updated." }
+      },
+      "required": ["userId", "ownerName", "mode", "status", "latestLat", "latestLng", "latestAccuracy", "latestSpeed", "batteryPercent", "checkpointCount", "failedAuthAttempts", "recordingActive", "audioRecordingActive", "cameraFacing", "sharedWithEmails", "createdAt", "updatedAt"]
+    },
+    "SessionEvent": {
+      "title": "Session Event",
+      "description": "GPS breadcrumb, checkpoint transition, failed auth alert, or media clip event inside a session.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "sharedWithEmails": { "type": "array", "description": "Denormalized authorized lowercased emails (max 20)." },
+        "eventType": { "type": "string", "enum": ["LOCATION", "CHECKPOINT", "AUTH_FAILURE", "SOS_START", "SOS_STOP", "AUDIO_CLIP", "VIDEO_CLIP", "PHOTO_CLIP", "THEFT_ALERT", "CAMERA_SWITCH"] },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "accuracy": { "type": "number" },
+        "batteryPercent": { "type": "integer" },
+        "note": { "type": "string" },
+        "mediaFileName": { "type": "string" },
+        "cameraFacing": { "type": "string", "enum": ["NONE", "FRONT", "BACK", "DUAL"] },
+        "durationSec": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp when created." }
+      },
+      "required": ["userId", "sharedWithEmails", "eventType", "lat", "lng", "accuracy", "batteryPercent", "cameraFacing", "durationSec", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only safety profile and preferences."
+    },
+    "/users/{userId}/contacts/{contactId}": {
+      "schema": { "$ref": "#/entities/TrustedContact" },
+      "description": "Owner-only trusted loved ones."
+    },
+    "/users/{userId}/agencies/{agencyId}": {
+      "schema": { "$ref": "#/entities/SecurityAgency" },
+      "description": "Owner-only security agencies directory."
+    },
+    "/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/SafetySession" },
+      "description": "Live tracking, Discreet SOS, and Anti-Theft Guard sessions shared only with authorized verified emails."
+    },
+    "/sessions/{sessionId}/events/{eventId}": {
+      "schema": { "$ref": "#/entities/SessionEvent" },
+      "description": "Denormalized GPS breadcrumbs, checkpoints, auth failures, and media clip logs for a session."
+    }
+  }
+}

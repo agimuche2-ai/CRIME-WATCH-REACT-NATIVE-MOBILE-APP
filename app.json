@@ -1,0 +1,102 @@
+{
+  "expo": {
+    "name": "Crime Watch",
+    "slug": "crime-watch",
+    "version": "1.0.0",
+    "scheme": "crimewatch",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0B1320",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.crimewatch.safety",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Crime Watch uses the camera during Discreet SOS to record front/back video evidence and capture snapshots.",
+        "NSMicrophoneUsageDescription": "Crime Watch uses the microphone to record audio evidence clips during Discreet SOS and support hands-free voice triggers.",
+        "NSLocationWhenInUseUsageDescription": "Crime Watch tracks your GPS location during Active Protection, Discreet SOS, and Anti-Theft Guard.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Crime Watch needs background location access so trusted contacts can monitor your live safety session while the screen is locked.",
+        "NSFaceIDUsageDescription": "Crime Watch uses Face ID / Touch ID to verify you are the device owner before disarming Anti-Theft Guard or stopping SOS.",
+        "NSSpeechRecognitionUsageDescription": "Crime Watch uses speech recognition when you enable hands-free Voice SOS phrases.",
+        "UIBackgroundModes": ["location", "audio"],
+        "LSApplicationQueriesSchemes": ["whatsapp", "tel", "sms", "mailto", "maps", "comgooglemaps"]
+      }
+    },
+    "android": {
+      "package": "com.crimewatch.safety",
+      "adaptiveIcon": {
+        "backgroundColor": "#0B1320",
+        "foregroundImage": "./assets/android-icon-foreground.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.INTERNET",
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_LOCATION",
+        "android.permission.FOREGROUND_SERVICE_MICROPHONE",
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.VIBRATE",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT",
+        "android.permission.POST_NOTIFICATIONS"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-font",
+      "expo-asset",
+      "expo-web-browser",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/icon.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#0B1320"
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Allow Crime Watch to track your location for live safety sharing and Anti-Theft drift detection.",
+          "locationWhenInUsePermission": "Allow Crime Watch to access your location while protection is active.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow Crime Watch to access your camera to capture Discreet SOS video and photo evidence.",
+          "microphonePermission": "Allow Crime Watch to access your microphone for SOS video and audio evidence.",
+          "recordAudioAndroid": true
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Allow Crime Watch to record audio evidence clips during emergencies."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow Crime Watch to use Face ID to verify owner identity before stopping SOS or disarming Anti-Theft Guard."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#10B981"
+        }
+      ]
+    ]
+  }
+}
